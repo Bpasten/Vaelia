@@ -40,7 +40,7 @@ function pintar() {
   if (v) {
     if (v.stock === 0) { nota = 'Talla agotada en este color'; claseNota += ' stock-nota--sin'; }
     else if (v.stock <= 3) { nota = `¡Últimas ${v.stock} unidades!`; claseNota += ' stock-nota--poco'; }
-    else nota = 'Disponible · despacho en 2 a 5 días hábiles';
+    else nota = '';
   }
 
   contenedor.innerHTML = `
@@ -63,7 +63,7 @@ function pintar() {
           <h1>${esc(producto.nombre)}</h1>
         </div>
         <p class="ficha__precio">${clp(producto.precio)}</p>
-        <p class="ficha__bajada">${esc(producto.descripcion)}</p>
+        <p class="ficha__bajada">Elegancia, frescura para tu día.</p>
 
         <div>
           <p class="opcion__titulo"><strong>Color:</strong> <span>${esc(c.nombre)}</span></p>
@@ -109,10 +109,6 @@ function pintar() {
           <details open>
             <summary>Descripción ${icono('chevron')}</summary>
             <div class="contenido"><p>${esc(producto.descripcion)}</p></div>
-          </details>
-          <details>
-            <summary>Materiales y cuidados ${icono('chevron')}</summary>
-            <div class="contenido"><p><strong>Composición:</strong> ${esc(producto.materiales)}</p><p><strong>Cuidados:</strong> ${esc(producto.cuidados)}</p></div>
           </details>
         </div>
       </div>

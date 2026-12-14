@@ -13,7 +13,7 @@ const vacio = document.querySelector('[data-vacio]');
 const pasos = [...form.querySelectorAll('[data-paso]')];
 const indicadores = [...document.querySelectorAll('[data-paso-ind]')];
 const alertaGeneral = form.querySelector('[data-alerta-general]');
-const CONTACTO = ['nombre', 'apellido', 'email', 'telefono', 'rut'];
+const CONTACTO = ['nombre', 'apellido', 'email', 'telefono'];
 const DIRECCION = ['region', 'comuna', 'calle', 'depto', 'referencia'];
 
 let config = { envio: { rm: 3990, regiones: 5990, gratisDesde: 60000 }, regiones: [] };
@@ -25,15 +25,6 @@ const campo = (nombre) => form.elements[nombre];
 const valor = (nombre) => (campo(nombre)?.value || '').trim();
 
 // ---------- Validaciones del navegador (el servidor vuelve a validar todo) ----------
-function rutValido(rut) {
-  const limpio = rut.replace(/[.\-\s]/g, '').toUpperCase();
-  if (!/^\d{7,8}[\dK]$/.test(limpio)) return false;
-  let suma = 0;
-  let mult = 2;
-  for (let i = limpio.length - 2; i >= 0; i--) { suma += Number(limpio[i]) * mult; mult = mult === 7 ? 2 : mult + 1; }
-  const r = 11 - (suma % 11);
-  return (r === 11 ? '0' : r === 10 ? 'K' : String(r)) === limpio.slice(-1);
-}
 
 function validarContacto() {
   const e = {};
@@ -41,7 +32,6 @@ function validarContacto() {
   if (valor('contacto.apellido').length < 2) e['contacto.apellido'] = 'Ingresa tu apellido.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(valor('contacto.email'))) e['contacto.email'] = 'Ingresa un correo válido.';
   if (!/^(\+?56)?9\d{8}$/.test(valor('contacto.telefono').replace(/[^\d+]/g, ''))) e['contacto.telefono'] = 'Ingresa un celular válido (9 dígitos).';
-  if (valor('contacto.rut') && !rutValido(valor('contacto.rut'))) e['contacto.rut'] = 'El RUT no es válido.';
   return e;
 }
 
@@ -239,7 +229,7 @@ async function iniciar() {
       const { usuario: u, direccion } = await api('/cuenta');
       const poner = (n, v) => { if (v && !valor(n)) campo(n).value = v; };
       poner('contacto.nombre', u.nombre); poner('contacto.apellido', u.apellido); poner('contacto.email', u.email);
-      poner('contacto.telefono', u.telefono); poner('contacto.rut', u.rut);
+      poner('contacto.telefono', u.telefono);
       if (direccion) {
         poner('despacho.region', direccion.region); poner('despacho.comuna', direccion.comuna); poner('despacho.calle', direccion.calle);
         poner('despacho.depto', direccion.depto); poner('despacho.referencia', direccion.referencia);

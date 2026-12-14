@@ -169,15 +169,12 @@ function htmlPie() {
         <ul>
           <li><a href="#" aria-label="Instagram de Vaelia (enlace por configurar)">Instagram</a></li>
           <li><a href="#" aria-label="TikTok de Vaelia (enlace por configurar)">TikTok</a></li>
-          <li><a href="#" aria-label="Pinterest de Vaelia (enlace por configurar)">Pinterest</a></li>
         </ul>
       </div>
       <div id="contacto">
         <h3>Contacto</h3>
         <ul class="pie__contacto">
           <li>${icono('correo')}<a href="mailto:hola@vaelia.cl">hola@vaelia.cl</a></li>
-          <li>${icono('pin')}<span>Showroom en Providencia, Santiago</span></li>
-          <li>${icono('camion')}<span>Envíos a todo Chile</span></li>
         </ul>
       </div>
     </div>
