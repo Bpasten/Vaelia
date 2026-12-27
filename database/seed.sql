@@ -32,15 +32,10 @@ INSERT INTO productos (id, categoria_id, nombre, slug, descripcion, materiales, 
 
 INSERT INTO producto_imagenes (producto_id, color_id, url, alt, orden) VALUES
 (1, 8, '/img/fotos/falda-floral-marino.webp', 'Falda Floral Marino en azul marino', 0),
-(1, 8, '/img/fotos/falda-floral-marino-512.webp', 'Vista reducida de Falda Floral Marino', 1),
 (2, 9, '/img/fotos/vestido-floral-azul.webp', 'Vestido Floral Azul en azul', 0),
-(2, 9, '/img/fotos/vestido-floral-azul-512.webp', 'Vista reducida de Vestido Floral Azul', 1),
 (3, 10, '/img/fotos/blusa-rosa-pantalon-negro.webp', 'Blusa Rosa y Pantalón Negro en rosa', 0),
-(3, 10, '/img/fotos/blusa-rosa-pantalon-negro-512.webp', 'Vista reducida de Blusa Rosa y Pantalón Negro', 1),
 (4, 11, '/img/fotos/blusa-floral-burdeos-falda-burdeos.webp', 'Conjunto Floral Burdeos en burdeos', 0),
-(4, 11, '/img/fotos/blusa-floral-burdeos-falda-burdeos-512.webp', 'Vista reducida de Conjunto Floral Burdeos', 1),
-(5, 4, '/img/fotos/conjunto-blazer-pantalon-salvia.webp', 'Conjunto Blazer y Pantalón Salvia en verde salvia', 0),
-(5, 4, '/img/fotos/conjunto-blazer-pantalon-salvia-512.webp', 'Vista reducida de Conjunto Blazer y Pantalón Salvia', 1);
+(5, 4, '/img/fotos/conjunto-blazer-pantalon-salvia.webp', 'Conjunto Blazer y Pantalón Salvia en verde salvia', 0);
 
 INSERT INTO variantes (id, producto_id, color_id, talla, sku, stock) VALUES
 (1, 1, 8, 'S', 'VAE-001-M-S', 6),

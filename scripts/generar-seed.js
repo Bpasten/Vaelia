@@ -46,7 +46,6 @@ productos.forEach((p, i) => {
     const colId = colores.findIndex((c) => c.slug === slugColor) + 1;
     const nombreColor = colores[colId - 1].nombre;
     imgFilas.push(fila([id, colId, `/img/fotos/${p.imagen}.webp`, `${p.nombre} en ${nombreColor.toLowerCase()}`, 0]));
-    imgFilas.push(fila([id, colId, `/img/fotos/${p.imagen}-512.webp`, `Vista reducida de ${p.nombre}`, 1]));
     TALLAS.forEach((t) => {
       const sku = `VAE-${String(id).padStart(3, '0')}-${slugColor.split('-').map((s) => s[0]).join('').toUpperCase()}-${t}`;
       varFilas.push(fila([varId++, id, colId, t, sku, stockPara(sku, t)]));
