@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de administración · Vaelia</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#243C32">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script type="module" src="/js/paginas/admin.js"></script>
+</head>
+<body class="admin-cuerpo">
+  <header class="admin-top">
+    <div class="admin-top__inner">
+      <a class="admin-top__logo" href="/admin" aria-label="Panel de administración de Vaelia">
+        <img src="/img/marca/logo-vaelia-verde.png" alt="Vaelia" height="40">
+      </a>
+      <p class="admin-top__titulo">Panel de administración</p>
+      <div class="admin-top__acciones">
+        <span class="admin-top__hola" data-admin-nombre></span>
+        <a class="admin-top__enlace" href="/">Ver tienda</a>
+        <button class="admin-top__enlace" type="button" data-salir>Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <div class="admin" data-admin-app>
+      <nav class="admin__menu" aria-label="Secciones del panel" data-admin-menu>
+        <a href="#resumen" data-seccion="resumen">
+          <svg class="i" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-usuario"></use></svg>Resumen
+        </a>
+        <a href="#productos" data-seccion="productos">
+          <svg class="i" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-paquete"></use></svg>Productos y stock
+        </a>
+        <a href="#pedidos" data-seccion="pedidos">
+          <svg class="i" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-paquete"></use></svg>Pedidos
+        </a>
+      </nav>
+
+      <section class="admin__vista" data-admin-vista aria-live="polite">
+        <p class="resultado">Cargando el panel…</p>
+      </section>
+    </div>
+  </main>
+
+  <div class="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

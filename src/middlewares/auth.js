@@ -56,4 +56,20 @@ function requiereAdmin(req, _res, next) {
   next();
 }
 
-module.exports = { firmarSesion, cerrarSesion, sesionOpcional, requiereSesion, requiereAdmin };
+/**
+ * Verifica el rol en la base de datos en cada petición de administración.
+ * El token guarda el rol al iniciar sesión; si se quita el permiso, el cambio
+ * debe aplicar de inmediato y no esperar a que venza la sesión.
+ */
+async function requiereAdminVigente(req, _res, next) {
+  try {
+    if (!req.usuario) throw new HttpError(401, 'Debes iniciar sesión para continuar.');
+    const [u] = await require('../config/db').query('SELECT rol FROM usuarios WHERE id = ?', [req.usuario.id]);
+    if (!u || u.rol !== 'admin') throw new HttpError(403, 'No tienes permisos para esta acción.');
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { firmarSesion, cerrarSesion, sesionOpcional, requiereSesion, requiereAdmin, requiereAdminVigente };

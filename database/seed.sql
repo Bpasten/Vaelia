@@ -68,10 +68,3 @@ INSERT INTO variantes (id, producto_id, color_id, talla, sku, stock) VALUES
 (23, 5, 4, 'L', 'VAE-005-VS-L', 7),
 (24, 5, 4, 'XL', 'VAE-005-VS-XL', 1),
 (25, 5, 4, 'XXL', 'VAE-005-VS-XXL', 4);
-
--- Cuenta de prueba: camila@test.cl / Vaelia2026
-INSERT INTO usuarios (id, nombre, apellido, email, password_hash, telefono, rut, rol) VALUES
-(1, 'Camila', 'Rojas', 'camila@test.cl', '$2b$12$9AfEB9kizPhaiz9pYtKbUumllSAjuEHEveUvR7C47do2KiYzLFt/y', '+56912345678', NULL, 'cliente');
-INSERT INTO direcciones (usuario_id, region, comuna, calle, depto, referencia, es_principal) VALUES
-(1, 'Metropolitana de Santiago', 'Providencia', 'Av. Nueva Providencia 1881', 'Depto 504', 'Conserjería 24 h', 1);
-

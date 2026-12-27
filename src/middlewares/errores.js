@@ -16,6 +16,9 @@ function manejarErrores(err, req, res, _next) {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'La solicitud no tiene un formato válido.' });
   }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'La solicitud es demasiado grande.' });
+  }
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.message, ...(err.detalles ? { campos: err.detalles } : {}) });
   }

@@ -13,6 +13,14 @@ const mysql = require('mysql2/promise');
   const nombreBD = process.env.DB_NAME || 'vaelia';
   if (!/^[A-Za-z0-9_]+$/.test(nombreBD)) throw new Error('DB_NAME solo puede tener letras, números y guion bajo.');
 
+  // Este script BORRA y recrea todas las tablas. Contra una base remota (producción)
+  // exige confirmación explícita para no perder pedidos por accidente.
+  const host = process.env.DB_HOST || 'localhost';
+  const local = ['localhost', '127.0.0.1', '::1'].includes(host);
+  if (!local && process.env.CONFIRMAR_BORRADO !== 'si') {
+    throw new Error(`DB_HOST=${host} no es local. Este script borra todas las tablas. Si de verdad quieres hacerlo, ejecuta con CONFIRMAR_BORRADO=si.`);
+  }
+
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,
@@ -30,13 +38,12 @@ const mysql = require('mysql2/promise');
   await conn.query("SET time_zone = '+00:00'");
   console.log(`→ Creando esquema en "${nombreBD}"…`);
   await conn.query(leer('schema.sql'));
-  console.log('→ Cargando catálogo y cuenta de prueba…');
+  console.log('→ Cargando catálogo…');
   await conn.query(leer('seed.sql'));
 
   const [[{ productos }]] = await conn.query(`SELECT COUNT(*) AS productos FROM \`${nombreBD}\`.productos`);
   const [[{ variantes }]] = await conn.query(`SELECT COUNT(*) AS variantes FROM \`${nombreBD}\`.variantes`);
   console.log(`✓ Listo: ${productos} productos y ${variantes} variantes con stock.`);
-  console.log('  Cuenta de prueba: camila@test.cl / Vaelia2026');
   await conn.end();
 })().catch((err) => {
   console.error('✗ Error al preparar la base de datos:', err.message);

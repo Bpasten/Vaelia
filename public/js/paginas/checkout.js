@@ -16,6 +16,29 @@ const alertaGeneral = form.querySelector('[data-alerta-general]');
 const CONTACTO = ['nombre', 'apellido', 'email', 'telefono'];
 const DIRECCION = ['region', 'comuna', 'calle', 'depto', 'referencia'];
 
+// Borrador: si el pago se cancela o falla, los datos siguen en el formulario.
+// Solo se guardan datos de contacto y despacho (nunca datos de tarjeta, que los maneja Webpay).
+const CLAVE_BORRADOR = 'vaelia.borradorCheckout';
+
+function guardarBorrador() {
+  try {
+    const datos = {
+      contacto: Object.fromEntries(CONTACTO.map((k) => [k, valor(`contacto.${k}`)])),
+      despacho: Object.fromEntries(DIRECCION.map((k) => [k, valor(`despacho.${k}`)])),
+    };
+    localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(datos));
+  } catch { /* navegador sin almacenamiento: el formulario funciona igual */ }
+}
+
+function cargarBorrador() {
+  try {
+    const b = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null');
+    if (!b) return;
+    for (const k of CONTACTO) if (b.contacto?.[k]) campo(`contacto.${k}`).value = b.contacto[k];
+    for (const k of DIRECCION) if (b.despacho?.[k]) campo(`despacho.${k}`).value = b.despacho[k];
+  } catch { /* borrador dañado: se ignora */ }
+}
+
 let config = { envio: { rm: 3990, regiones: 5990, gratisDesde: 60000 }, regiones: [] };
 let cotizacion = null;
 let pasoActual = 1;
@@ -145,7 +168,9 @@ async function cotizar() {
 
 form.addEventListener('change', (e) => {
   if (e.target.name === 'despacho.region') cotizar();
+  guardarBorrador();
 });
+form.addEventListener('input', guardarBorrador);
 window.addEventListener('carrito:cambio', cotizar);
 
 // ---------- Pagar ----------
@@ -220,6 +245,7 @@ async function iniciar() {
   try { config = await api('/checkout/config'); } catch { /* valores por defecto */ }
   const sel = campo('despacho.region');
   sel.insertAdjacentHTML('beforeend', config.regiones.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join(''));
+  cargarBorrador(); // antes de precargar la cuenta: lo último que escribió la persona manda
 
   usuario = await obtenerSesion();
   if (usuario) {
