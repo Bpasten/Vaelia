@@ -4,6 +4,7 @@
  */
 import { api, clp, esc, icono } from './api.js';
 import * as carrito from './carrito.js';
+import * as favs from './favoritos.js';
 
 let sesionPromesa = null;
 let configPromesa = null;
@@ -104,6 +105,7 @@ function htmlCabecera(activo) {
         <a class="icono-btn" href="/cuenta" data-cuenta aria-label="Iniciar sesión o crear cuenta">${icono('usuario')}<span class="punto-sesion" hidden></span></a>
         <div class="menu-cuenta__panel" id="menu-cuenta" hidden></div>
       </div>
+      <button class="icono-btn" type="button" data-abrir-favoritos aria-label="Abrir favoritos">${icono('corazon')}<span class="burbuja" data-contador-fav></span></button>
       <button class="icono-btn" type="button" data-abrir-carrito aria-label="Abrir carrito">${icono('bolsa')}<span class="burbuja" data-contador></span></button>
     </div>
   </div>
@@ -142,6 +144,17 @@ function htmlCarrito() {
     </div>
     <div class="panel__cuerpo" data-items></div>
     <div class="panel__pie" data-pie></div>
+  </aside>`;
+}
+
+function htmlFavoritos() {
+  return `
+  <aside class="panel panel--der" id="panel-favoritos" role="dialog" aria-modal="true" aria-labelledby="titulo-favoritos" hidden>
+    <div class="panel__cabecera">
+      <h2 class="panel__titulo" id="titulo-favoritos">Tus favoritos</h2>
+      <button class="icono-btn" type="button" data-cerrar aria-label="Cerrar favoritos">${icono('cerrar')}</button>
+    </div>
+    <div class="panel__cuerpo" data-favoritos aria-live="polite"></div>
   </aside>`;
 }
 
@@ -227,7 +240,12 @@ async function pintarCarrito() {
   const { envio } = await obtenerConfig();
   const falta = Math.max(0, envio.gratisDesde - sub);
   pie.hidden = false;
+  const avance = Math.min(100, Math.round((sub / envio.gratisDesde) * 100));
   pie.innerHTML = `
+    <div class="envio-gratis${falta ? '' : ' envio-gratis--listo'}">
+      <p>${icono('camion')}<span>${falta ? `Te faltan <strong>${clp(falta)}</strong> para el envío gratis` : '¡Tienes envío gratis!'}</span></p>
+      <div class="envio-gratis__riel" role="progressbar" aria-label="Avance hacia el envío gratis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${avance}"><span style="width:${avance}%"></span></div>
+    </div>
     <div class="fila-total"><span>Subtotal</span><span>${clp(sub)}</span></div>
     <div class="fila-total"><span>Envío</span><span>${falta > 0 ? `Desde ${clp(envio.rm)}` : 'Gratis'}</span></div>
     <div class="fila-total fila-total--grande"><span>Total estimado</span><strong>${clp(sub + (falta > 0 ? envio.rm : 0))}</strong></div>
@@ -290,15 +308,142 @@ export async function cerrarSesion() {
   location.href = '/';
 }
 
+// ---------- Favoritos ----------
+export function botonFavorito(slug, nombre, clase = 'fav') {
+  const activo = favs.esFavorito(slug);
+  return `<button class="${clase}" type="button" data-fav="${esc(slug)}" data-nombre="${esc(nombre)}" aria-pressed="${activo}" aria-label="Guardar ${esc(nombre)} en favoritos">${icono('corazon')}</button>`;
+}
+
+function actualizarFavoritos() {
+  const n = favs.favoritos().length;
+  document.querySelectorAll('[data-contador-fav]').forEach((el) => { el.textContent = n > 0 ? String(n) : ''; });
+  document.querySelectorAll('[data-fav]').forEach((b) => b.setAttribute('aria-pressed', String(favs.esFavorito(b.dataset.fav))));
+}
+
+let pedidoFavoritos = 0;
+async function pintarFavoritos() {
+  const cuerpo = document.querySelector('[data-favoritos]');
+  const turno = ++pedidoFavoritos;
+  if (favs.favoritos().length && !cuerpo.querySelector('.carrito-item')) cuerpo.innerHTML = '<p class="panel__aviso">Cargando…</p>';
+  const productos = await favs.cargarProductos(favs.favoritos());
+  if (turno !== pedidoFavoritos) return;
+  if (!productos.length) {
+    cuerpo.innerHTML = `
+      <div class="carrito-vacio">
+        ${icono('corazon')}
+        <h3>${favs.favoritos().length ? 'No pudimos cargar tus favoritos' : 'Aún no tienes favoritos'}</h3>
+        <p>${favs.favoritos().length ? 'Revisa tu conexión e inténtalo de nuevo.' : 'Toca el corazón de una prenda para guardarla aquí.'}</p>
+        <a class="btn btn-primario" href="/coleccion">Ver colección ${icono('flecha', 'i i-flecha')}</a>
+      </div>`;
+    return;
+  }
+  cuerpo.innerHTML = productos.map((p) => `
+    <div class="carrito-item">
+      <a href="/producto?p=${encodeURIComponent(p.slug)}"><img class="carrito-item__img" src="${esc(p.imagen)}" alt="" width="84" height="105"></a>
+      <div>
+        <h3 class="carrito-item__nombre"><a href="/producto?p=${encodeURIComponent(p.slug)}">${esc(p.nombre)}</a></h3>
+        <p class="carrito-item__variante">${clp(p.precio)}</p>
+        ${p.agotado ? '<p class="carrito-item__variante">Agotado</p>' : `<button class="enlace-btn" type="button" data-vista="${esc(p.slug)}">Elegir talla</button>`}
+      </div>
+      <div>${botonFavorito(p.slug, p.nombre, 'fav fav--lista')}</div>
+    </div>`).join('');
+}
+
+// ---------- Vista rápida ----------
+let vista; // <dialog> reutilizado
+let elegido = { producto: null, color: null, talla: null };
+
+function pintarVista() {
+  const { producto: p, color, talla } = elegido;
+  const c = p.colores.find((x) => x.slug === color);
+  const de = (t) => p.variantes.find((x) => x.color === color && x.talla === t);
+  vista.querySelector('.modal__cuerpo').innerHTML = `
+    <div class="rapida">
+      <img class="rapida__img" src="${esc(c.imagen || p.imagen)}" alt="${esc(p.nombre)}" width="400" height="600">
+      <div class="rapida__info">
+        <h3 class="rapida__nombre">${esc(p.nombre)}</h3>
+        <p class="ficha__precio">${clp(p.precio)}</p>
+        <p class="opcion__titulo"><strong>Color:</strong> <span>${esc(c.nombre)}</span></p>
+        <div class="colores" role="radiogroup" aria-label="Color">
+          ${p.colores.map((x) => `<button type="button" class="color-btn" role="radio" style="--c:${esc(x.hex)}" data-rapida-color="${esc(x.slug)}" aria-checked="${x.slug === color}" aria-label="${esc(x.nombre)}"></button>`).join('')}
+        </div>
+        <p class="opcion__titulo"><strong>Talla:</strong> <span>${talla ? esc(talla) : 'Selecciona una talla'}</span></p>
+        <div class="tallas" role="radiogroup" aria-label="Talla">
+          ${['S', 'M', 'L', 'XL', 'XXL'].map((t) => `<button type="button" class="talla-btn" role="radio" data-rapida-talla="${t}" aria-checked="${t === talla}" ${de(t)?.stock ? '' : 'disabled'} aria-label="Talla ${t}${de(t)?.stock ? '' : ', agotada'}">${t}</button>`).join('')}
+        </div>
+        <button class="btn btn-primario btn-bloque" type="button" data-rapida-agregar ${talla ? '' : 'disabled'}>Agregar al carrito</button>
+        <a class="enlace-flecha" href="/producto?p=${encodeURIComponent(p.slug)}">Ver detalle completo ${icono('flecha')}</a>
+      </div>
+    </div>`;
+}
+
+function clicVista(e) {
+  if (e.target === vista || e.target.closest('[data-cerrar-vista]')) return vista.close();
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return undefined;
+  const { producto: p } = elegido;
+  if (b.dataset.rapidaColor) {
+    elegido.color = b.dataset.rapidaColor;
+    elegido.talla = null;
+    pintarVista();
+    vista.querySelector(`[data-rapida-color="${elegido.color}"]`).focus();
+  } else if (b.dataset.rapidaTalla) {
+    elegido.talla = b.dataset.rapidaTalla;
+    pintarVista();
+    vista.querySelector(`[data-rapida-talla="${elegido.talla}"]`).focus();
+  } else if (b.hasAttribute('data-rapida-agregar')) {
+    const v = p.variantes.find((x) => x.color === elegido.color && x.talla === elegido.talla);
+    const c = p.colores.find((x) => x.slug === elegido.color);
+    const antes = carrito.obtener().find((i) => i.variante_id === v.id)?.cantidad || 0;
+    const final = carrito.agregar({
+      variante_id: v.id, producto_id: p.id, slug: p.slug, nombre: p.nombre, color: c.nombre, color_slug: c.slug,
+      color_hex: c.hex, talla: v.talla, precio: p.precio, imagen: c.imagen || p.imagen, stock: v.stock,
+    }, 1);
+    vista.close();
+    if (final === antes) toast('Ya tienes en el carrito todas las unidades disponibles de esta talla.', 'error');
+    else abrirCarrito();
+  }
+  return undefined;
+}
+
+async function abrirVista(slug) {
+  if (!vista) {
+    vista = document.createElement('dialog');
+    vista.className = 'modal modal--rapida';
+    vista.setAttribute('aria-label', 'Vista rápida');
+    vista.innerHTML = `
+      <div class="modal__cabecera">
+        <h2>Vista rápida</h2>
+        <button class="icono-btn" type="button" data-cerrar-vista aria-label="Cerrar vista rápida">${icono('cerrar')}</button>
+      </div>
+      <div class="modal__cuerpo"></div>`;
+    vista.addEventListener('click', clicVista);
+    document.body.append(vista);
+  }
+  try {
+    const { producto } = await api(`/productos/${encodeURIComponent(slug)}`);
+    if (panelAbierto) cerrarPanel(panelAbierto, false);
+    elegido = { producto, color: (producto.colores.find((c) => c.stock > 0) || producto.colores[0]).slug, talla: null };
+    pintarVista();
+    vista.showModal();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
 // ---------- Tarjeta de producto (catálogo, inicio, relacionados) ----------
 export function tarjetaProducto(p) {
   const url = `/producto?p=${encodeURIComponent(p.slug)}`;
   return `
   <article class="tarjeta${p.agotado ? ' tarjeta--agotada' : ''}">
-    <a class="tarjeta__img" href="${url}" tabindex="-1" aria-hidden="true">
-      <img src="${esc(p.imagen)}" alt="" loading="lazy" width="800" height="1000">
-      ${p.agotado ? '<span class="tarjeta__sello">Agotado</span>' : ''}
-    </a>
+    <div class="tarjeta__media">
+      <a class="tarjeta__img" href="${url}" tabindex="-1" aria-hidden="true">
+        <img src="${esc(p.imagen)}" alt="" loading="lazy" width="800" height="1000">
+        ${p.agotado ? '<span class="tarjeta__sello">Agotado</span>' : ''}
+      </a>
+      ${botonFavorito(p.slug, p.nombre)}
+      ${p.agotado ? '' : `<button class="tarjeta__rapida" type="button" data-vista="${esc(p.slug)}" aria-label="Vista rápida de ${esc(p.nombre)}">${icono('ojo')}<span>Vista rápida</span></button>`}
+    </div>
     <div class="tarjeta__info">
       <h3 class="tarjeta__nombre"><a href="${url}">${esc(p.nombre)}</a></h3>
       <p class="tarjeta__precio">${clp(p.precio)}</p>
@@ -339,7 +484,7 @@ export function iniciarPagina({ activo = '', cabecera = 'completa' } = {}) {
   }
   const pie = document.getElementById('pie');
   if (pie) { pie.className = 'pie'; pie.innerHTML = htmlPie(); }
-  document.body.insertAdjacentHTML('beforeend', htmlCarrito());
+  document.body.insertAdjacentHTML('beforeend', htmlCarrito() + htmlFavoritos());
 
   // Buscador
   const btnBuscar = document.querySelector('[data-buscar]');
@@ -387,6 +532,24 @@ export function iniciarPagina({ activo = '', cabecera = 'completa' } = {}) {
     if (!panel.hidden) pintarCarrito();
   });
   actualizarContadores();
+
+  // Favoritos y vista rápida (delegado: sirve para tarjetas que llegan después)
+  const panelFav = document.getElementById('panel-favoritos');
+  document.querySelector('[data-abrir-favoritos]')?.addEventListener('click', () => { pintarFavoritos(); abrirPanel(panelFav); });
+  panelFav.querySelector('[data-cerrar]').addEventListener('click', () => cerrarPanel(panelFav));
+  document.addEventListener('click', (e) => {
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      const quedo = favs.alternarFavorito(fav.dataset.fav);
+      toast(quedo ? 'Guardado en favoritos.' : 'Quitado de favoritos.');
+      if (!panelFav.hidden) pintarFavoritos();
+      return;
+    }
+    const ver = e.target.closest('[data-vista]');
+    if (ver) abrirVista(ver.dataset.vista);
+  });
+  window.addEventListener('favoritos:cambio', actualizarFavoritos);
+  actualizarFavoritos();
 
   // Muestras de color en tarjetas
   document.addEventListener('mouseover', cambiarMuestra);

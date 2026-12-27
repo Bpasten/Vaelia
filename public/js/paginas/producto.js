@@ -1,6 +1,7 @@
 /** Ficha de producto (HU08): imágenes por color, tallas con stock, cantidad y carrito. */
 import { api, clp, esc, icono } from '../api.js';
-import { iniciarPagina, tarjetaProducto, abrirCarrito, toast, obtenerConfig } from '../ui.js';
+import { iniciarPagina, tarjetaProducto, botonFavorito, abrirCarrito, toast, obtenerConfig } from '../ui.js';
+import * as favs from '../favoritos.js';
 import * as carrito from '../carrito.js';
 
 iniciarPagina({ activo: 'coleccion' });
@@ -60,7 +61,7 @@ function pintar() {
       <div class="ficha__info">
         <div>
           <p class="eyebrow ficha__categoria">${esc(producto.categoria.nombre)} · ${esc(producto.ocasion_nombre)}</p>
-          <h1>${esc(producto.nombre)}</h1>
+          <div class="ficha__titulo"><h1>${esc(producto.nombre)}</h1>${botonFavorito(producto.slug, producto.nombre, 'fav fav--ficha')}</div>
         </div>
         <p class="ficha__precio">${clp(producto.precio)}</p>
         <p class="ficha__bajada">Elegancia, frescura para tu día.</p>
@@ -208,6 +209,13 @@ const guia = document.getElementById('guia-tallas');
 guia.querySelector('[data-cerrar-guia]').addEventListener('click', () => guia.close());
 guia.addEventListener('click', (e) => { if (e.target === guia) guia.close(); });
 
+async function pintarVistos(actual) {
+  const anteriores = await favs.cargarProductos(favs.vistos().filter((s) => s !== actual).slice(0, 4));
+  if (!anteriores.length) return;
+  document.querySelector('[data-grilla-vistos]').innerHTML = anteriores.map(tarjetaProducto).join('');
+  document.querySelector('[data-vistos]').hidden = false;
+}
+
 // Carga inicial
 if (!slug) {
   noEncontrado('No encontramos este producto');
@@ -222,6 +230,8 @@ if (!slug) {
       estado.color = p.colores.some((c) => c.slug === pedido) ? pedido : (p.colores.find((c) => c.stock > 0) || p.colores[0]).slug;
       pintarMigas();
       pintar();
+      pintarVistos(p.slug);
+      favs.registrarVisto(p.slug);
       if (relacionados.length) {
         document.querySelector('[data-grilla-relacionados]').innerHTML = relacionados.map(tarjetaProducto).join('');
         document.querySelector('[data-relacionados]').hidden = false;
