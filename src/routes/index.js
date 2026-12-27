@@ -1,6 +1,6 @@
 /** Rutas de la API REST (todas responden JSON, salvo el retorno de Webpay que redirige). */
 const { Router } = require('express');
-const { requiereSesion } = require('../middlewares/auth');
+const { requiereSesion, requiereAdminVigente } = require('../middlewares/auth');
 const { limiteLogin, limiteLoginCuenta, limiteRegistro, limiteCheckout, limiteNewsletter } = require('../middlewares/limites');
 const { verificarConexion } = require('../config/db');
 
@@ -11,6 +11,7 @@ const checkout = require('../controllers/checkout.controller');
 const webpay = require('../controllers/webpay.controller');
 const pedidos = require('../controllers/pedidos.controller');
 const newsletter = require('../controllers/newsletter.controller');
+const admin = require('../controllers/admin.controller');
 
 const r = Router();
 
@@ -51,5 +52,19 @@ r.get('/pedidos/:publicId', pedidos.publico);
 
 // Newsletter
 r.post('/newsletter', limiteNewsletter, newsletter.suscribir);
+
+// Panel de administración: todas las rutas exigen sesión y rol admin (en el servidor)
+r.use('/admin', requiereSesion, requiereAdminVigente);
+r.get('/admin/resumen', admin.resumen);
+r.get('/admin/catalogo', admin.catalogo);
+r.get('/admin/productos', admin.listarProductos);
+r.post('/admin/productos', admin.crearProducto);
+r.get('/admin/productos/:id', admin.detalleProducto);
+r.put('/admin/productos/:id', admin.actualizarProducto);
+r.delete('/admin/productos/:id', admin.eliminarProducto);
+r.patch('/admin/variantes/:id', admin.actualizarStock);
+r.get('/admin/pedidos', admin.listarPedidos);
+r.get('/admin/pedidos/:codigo', admin.detallePedido);
+r.post('/admin/pedidos/:codigo/avanzar', admin.avanzarPedido);
 
 module.exports = r;

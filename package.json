@@ -8,6 +8,7 @@
     "dev": "node --watch server.js",
     "db:setup": "node scripts/db-setup.js",
     "db:exportar": "node scripts/exportar-base.js",
+    "admin:crear": "node scripts/crear-admin.js",
     "seed:generar": "node scripts/generar-seed.js",
     "imagenes:generar": "node scripts/generar-imagenes.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
