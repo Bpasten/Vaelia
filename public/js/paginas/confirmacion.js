@@ -19,7 +19,7 @@ const MOTIVOS = {
   error: ['No pudimos completar el pago', 'Hubo un problema al confirmar la transacción con Webpay. No se realizó ningún cargo.'],
 };
 
-function vistaFallida(motivo, codigo) {
+function vistaFallida(motivo) {
   const [titulo, texto] = MOTIVOS[motivo] || MOTIVOS.error;
   document.title = `${titulo} · Vaelia`;
   caja.innerHTML = `
@@ -28,7 +28,6 @@ function vistaFallida(motivo, codigo) {
         ${icono('x-circulo', 'confirmacion__icono confirmacion__icono--error')}
         <h1>${esc(titulo)}</h1>
         <p class="confirmacion__texto">${esc(texto)} Tu carrito sigue guardado.</p>
-        ${codigo ? `<p class="confirmacion__numero">Orden de compra: <strong>${esc(codigo)}</strong></p>` : ''}
         <div class="confirmacion__acciones">
           <a class="btn btn-primario" href="/checkout">Volver a intentar ${icono('flecha', 'i i-flecha')}</a>
           <a class="btn btn-borde" href="/coleccion">Seguir comprando</a>
@@ -119,7 +118,7 @@ async function iniciar() {
     }
     if (pedido.estado === 'pendiente_pago') return vistaPendiente(pedido);
     const motivo = { rechazado: 'rechazado', anulado: 'anulado', timeout: 'timeout' }[pago?.estado] || 'error';
-    return vistaFallida(motivo, pedido.codigo);
+    return vistaFallida(motivo);
   } catch {
     vistaFallida('error');
   }
