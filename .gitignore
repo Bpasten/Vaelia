@@ -5,3 +5,6 @@ node_modules/
 
 # Pruebas: credenciales de la base de pruebas
 .env.test
+
+# Exportaciones de la base: contienen datos personales de clientas
+exports/

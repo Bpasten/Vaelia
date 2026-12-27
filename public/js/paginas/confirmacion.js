@@ -114,6 +114,7 @@ async function iniciar() {
     const datos = await api(`/pedidos/${encodeURIComponent(publicId)}`);
     const { pedido, pago } = datos;
     if (['pagado', 'en_preparacion', 'despachado', 'entregado'].includes(pedido.estado) && pago?.estado === 'autorizado') {
+      try { localStorage.removeItem('vaelia.borradorCheckout'); } catch { /* sin almacenamiento */ }
       return vistaExitosa(datos);
     }
     if (pedido.estado === 'pendiente_pago') return vistaPendiente(pedido);
