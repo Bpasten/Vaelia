@@ -18,6 +18,7 @@ DROP TABLE IF EXISTS variantes;
 DROP TABLE IF EXISTS producto_imagenes;
 DROP TABLE IF EXISTS productos;
 DROP TABLE IF EXISTS colores;
+DROP TABLE IF EXISTS limites_peticiones;
 DROP TABLE IF EXISTS categorias;
 DROP TABLE IF EXISTS direcciones;
 DROP TABLE IF EXISTS usuarios;
@@ -213,4 +214,12 @@ CREATE TABLE suscriptores (
   email           VARCHAR(120) NOT NULL,
   created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_suscriptores_email (email)
+) ENGINE=InnoDB;
+
+-- Contadores de límites de intentos (compartidos entre instancias del servidor)
+CREATE TABLE limites_peticiones (
+  clave       VARCHAR(120)  NOT NULL PRIMARY KEY,   -- prefijo + hash SHA-256 (no guarda correo ni IP)
+  hits        INT UNSIGNED  NOT NULL DEFAULT 0,
+  reinicia    DATETIME(3)   NOT NULL,
+  KEY idx_limites_reinicia (reinicia)
 ) ENGINE=InnoDB;

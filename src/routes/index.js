@@ -1,7 +1,7 @@
 /** Rutas de la API REST (todas responden JSON, salvo el retorno de Webpay que redirige). */
 const { Router } = require('express');
 const { requiereSesion } = require('../middlewares/auth');
-const { limiteLogin, limiteRegistro, limiteCheckout } = require('../middlewares/limites');
+const { limiteLogin, limiteLoginCuenta, limiteRegistro, limiteCheckout, limiteNewsletter } = require('../middlewares/limites');
 const { verificarConexion } = require('../config/db');
 
 const productos = require('../controllers/productos.controller');
@@ -27,7 +27,7 @@ r.get('/productos/:slug', productos.detalle);
 
 // Autenticación
 r.post('/auth/registro', limiteRegistro, auth.registro);
-r.post('/auth/login', limiteLogin, auth.login);
+r.post('/auth/login', limiteLogin, limiteLoginCuenta, auth.login);
 r.post('/auth/logout', auth.logout);
 r.get('/auth/yo', auth.yo);
 
@@ -50,6 +50,6 @@ r.all('/webpay/retorno', webpay.retorno);
 r.get('/pedidos/:publicId', pedidos.publico);
 
 // Newsletter
-r.post('/newsletter', newsletter.suscribir);
+r.post('/newsletter', limiteNewsletter, newsletter.suscribir);
 
 module.exports = r;

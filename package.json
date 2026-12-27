@@ -23,12 +23,18 @@
     "express-rate-limit": "^8.7.1",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.27.0",
     "transbank-sdk": "^6.1.1"
   },
   "private": true,
   "engines": {
     "node": "26.x"
   },
-  "type": "commonjs"
+  "type": "commonjs",
+  "pnpm": {
+    "overrides": {
+      "axios": ">=1.22.0",
+      "semver": ">=7.8.6"
+    }
+  }
 }

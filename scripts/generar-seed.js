@@ -61,13 +61,7 @@ lineas.push(imgFilas.join(',\n') + ';\n');
 lineas.push('INSERT INTO variantes (id, producto_id, color_id, talla, sku, stock) VALUES');
 lineas.push(varFilas.join(',\n') + ';\n');
 
-// Cuenta de demostración (la del diseño de inicio de sesión)
-const hash = bcrypt.hashSync('Vaelia2026', 12);
-lineas.push('-- Cuenta de prueba: camila@test.cl / Vaelia2026');
-lineas.push('INSERT INTO usuarios (id, nombre, apellido, email, password_hash, telefono, rut, rol) VALUES');
-lineas.push(fila([1, 'Camila', 'Rojas', 'camila@test.cl', hash, '+56912345678', null, 'cliente']) + ';');
-lineas.push('INSERT INTO direcciones (usuario_id, region, comuna, calle, depto, referencia, es_principal) VALUES');
-lineas.push(fila([1, 'Metropolitana de Santiago', 'Providencia', 'Av. Nueva Providencia 1881', 'Depto 504', 'Conserjería 24 h', 1]) + ';\n');
+// Sin cuentas de prueba: el seed no crea usuarios con contraseñas conocidas.
 
 fs.writeFileSync(path.join(__dirname, '..', 'database', 'seed.sql'), lineas.join('\n') + '\n');
 console.log(`✓ database/seed.sql: ${productos.length} productos, ${imgFilas.length} imágenes, ${varFilas.length} variantes`);

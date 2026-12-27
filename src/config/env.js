@@ -12,7 +12,8 @@ const config = {
   puerto: Number(env.PORT) || 3000,
   appUrl: (env.APP_URL || `http://localhost:${Number(env.PORT) || 3000}`).replace(/\/$/, ''),
   corsOrigin: env.CORS_ORIGIN || null,
-  trustProxy: env.TRUST_PROXY === '1',
+  // Vercel (y otros hosting) reenvían la IP real del cliente; sin esto todos compartirían un contador
+  trustProxy: env.TRUST_PROXY === '1' || Boolean(env.VERCEL),
 
   db: {
     host: env.DB_HOST || 'localhost',

@@ -35,7 +35,8 @@ function normalizarRut(v) {
   return dvCalc === dv ? `${cuerpo}-${dv}` : null;
 }
 
-const esPasswordSegura = (v) => typeof v === 'string' && v.length >= 8 && v.length <= 72 && /[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(v) && /\d/.test(v);
+// bcrypt ignora todo lo que pase de 72 bytes, así que el límite se mide en bytes (no en caracteres)
+const esPasswordSegura = (v) => typeof v === 'string' && v.length >= 8 && Buffer.byteLength(v, 'utf8') <= 72 && /[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(v) && /\d/.test(v);
 
 /** Lanza 422 con los errores por campo si hay alguno. */
 function exigir(errores) {
