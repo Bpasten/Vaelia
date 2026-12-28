@@ -237,18 +237,10 @@ async function pintarCarrito() {
     </div>`).join('');
 
   const sub = carrito.subtotal();
-  const { envio } = await obtenerConfig();
-  const falta = Math.max(0, envio.gratisDesde - sub);
   pie.hidden = false;
-  const avance = Math.min(100, Math.round((sub / envio.gratisDesde) * 100));
   pie.innerHTML = `
-    <div class="envio-gratis${falta ? '' : ' envio-gratis--listo'}">
-      <p>${icono('camion')}<span>${falta ? `Te faltan <strong>${clp(falta)}</strong> para el envío gratis` : '¡Tienes envío gratis!'}</span></p>
-      <div class="envio-gratis__riel" role="progressbar" aria-label="Avance hacia el envío gratis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${avance}"><span style="width:${avance}%"></span></div>
-    </div>
-    <div class="fila-total"><span>Subtotal</span><span>${clp(sub)}</span></div>
-    <div class="fila-total"><span>Envío</span><span>${falta > 0 ? `Desde ${clp(envio.rm)}` : 'Gratis'}</span></div>
-    <div class="fila-total fila-total--grande"><span>Total estimado</span><strong>${clp(sub + (falta > 0 ? envio.rm : 0))}</strong></div>
+    <div class="fila-total fila-total--grande"><span>Subtotal</span><strong>${clp(sub)}</strong></div>
+    <p class="panel__nota">El total final se confirma al pagar.</p>
     <a class="btn btn-primario btn-bloque" href="/checkout" style="margin-top:18px">Ir a pagar ${icono('flecha', 'i i-flecha')}</a>
     <p class="nota-segura">${icono('candado')} Compra segura con Webpay · Transbank</p>`;
 }
