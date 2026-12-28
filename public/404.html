@@ -14,12 +14,17 @@
   <header id="cabecera"></header>
   <main id="contenido" class="contenedor">
     <div class="no-encontrado">
+      <div class="hojas" aria-hidden="true"><i style="left:6%;animation-delay:-1s;animation-duration:11s"></i><i style="left:17%;animation-delay:-7s;animation-duration:14s"></i><i style="left:29%;animation-delay:-3s;animation-duration:12s"></i><i style="left:43%;animation-delay:-9s;animation-duration:15s"></i><i style="left:58%;animation-delay:-2s;animation-duration:13s"></i><i style="left:70%;animation-delay:-6s;animation-duration:11s"></i><i style="left:82%;animation-delay:-4s;animation-duration:14s"></i><i style="left:93%;animation-delay:-8s;animation-duration:12s"></i></div>
       <svg class="hero__rama" aria-hidden="true"><use href="/img/icons.svg#i-rama"></use></svg>
       <p class="eyebrow">Error 404</p>
       <h1>Esta página se perdió en el bosque</h1>
       <p>La dirección que buscas no existe o fue movida. Te invitamos a volver a la colección.</p>
       <a class="btn btn-primario" href="/coleccion">Ver colección <svg class="i i-flecha" aria-hidden="true"><use href="/img/icons.svg#i-flecha"></use></svg></a>
     </div>
+    <section class="seccion" data-sugeridos hidden aria-labelledby="sugeridos-titulo">
+      <h2 class="sugeridos__titulo" id="sugeridos-titulo">Mientras tanto, mira estas prendas</h2>
+      <div class="grilla-productos" data-grilla-sugeridos></div>
+    </section>
   </main>
   <footer id="pie"></footer>
 </body>

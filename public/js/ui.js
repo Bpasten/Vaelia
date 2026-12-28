@@ -463,11 +463,25 @@ function cambiarMuestra(e) {
   tarjeta.querySelectorAll('.muestra').forEach((x) => x.classList.toggle('activa', x === m));
 }
 
+function botonSubir() {
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'subir';
+  boton.setAttribute('aria-label', 'Volver arriba');
+  boton.innerHTML = icono('chevron');
+  boton.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+  document.body.append(boton);
+  const revisar = () => boton.classList.toggle('subir--visible', scrollY > 600);
+  addEventListener('scroll', revisar, { passive: true });
+  revisar();
+}
+
 // ---------- Inicialización ----------
 /**
  * @param {{ activo?: string, cabecera?: 'completa' | 'ninguna' }} opciones
  */
 export function iniciarPagina({ activo = '', cabecera = 'completa' } = {}) {
+  botonSubir();
   const cab = document.getElementById('cabecera');
   if (cab && cabecera === 'completa') {
     cab.className = 'cabecera';
