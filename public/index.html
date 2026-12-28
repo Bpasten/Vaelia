@@ -19,13 +19,16 @@
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-titulo">
       <div class="contenedor hero__grid">
-        <div class="hero__arco">
-          <img src="/img/productos/blazer-esencial-verde-bosque-frente.svg" alt="Blazer Esencial en verde bosque, colgado en una percha" width="800" height="1000" data-hero-img>
-          <a class="hero__etiqueta" href="/producto?p=blazer-esencial" data-hero-enlace>
+        <div class="hero__arco" data-hero>
+          <div class="hero__fotos" data-hero-fotos>
+            <img class="activa" src="/img/fotos/falda-floral-marino.webp" alt="Falda Floral Marino" width="800" height="1200">
+          </div>
+          <a class="hero__etiqueta" href="/coleccion" data-hero-enlace>
             <small>Pieza de la temporada</small>
-            <strong data-hero-nombre>Blazer Esencial</strong>
+            <strong data-hero-nombre>Nueva colección</strong>
             <span data-hero-precio></span>
           </a>
+          <div class="hero__controles" data-hero-controles hidden></div>
         </div>
         <div class="hero__texto">
           <svg class="hero__rama" aria-hidden="true"><use href="/img/icons.svg#i-rama"></use></svg>
@@ -37,6 +40,14 @@
         </div>
       </div>
     </section>
+
+    <!-- Cinta de marca -->
+    <div class="cinta" aria-hidden="true">
+      <div class="cinta__pista">
+        <span>Vístete para ti</span><span>Nueva colección</span><span>Elegancia, frescura para tu día</span><span>Compra segura con Webpay</span>
+        <span>Vístete para ti</span><span>Nueva colección</span><span>Elegancia, frescura para tu día</span><span>Compra segura con Webpay</span>
+      </div>
+    </div>
 
     <!-- Valores de marca -->
     <section class="valores" aria-label="Lo que nos define">
@@ -66,30 +77,22 @@
           </div>
           <a class="enlace-flecha solo-escritorio" href="/coleccion">Ver todo <svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-flecha"></use></svg></a>
         </div>
-        <nav class="categorias" aria-label="Categorías">
-          <a class="tile" href="/coleccion?categoria=blazers-y-abrigos">
-            <span class="tile__img"><img src="/img/productos/blazer-esencial-negro-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
-            <span class="tile__nombre">Blazers y abrigos</span>
-          </a>
-          <a class="tile" href="/coleccion?categoria=blusas-y-camisas">
-            <span class="tile__img"><img src="/img/productos/blusa-serena-marfil-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
-            <span class="tile__nombre">Blusas y camisas</span>
-          </a>
-          <a class="tile" href="/coleccion?categoria=vestidos">
-            <span class="tile__img"><img src="/img/productos/vestido-alma-verde-bosque-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
-            <span class="tile__nombre">Vestidos</span>
-          </a>
-          <a class="tile" href="/coleccion?categoria=pantalones">
-            <span class="tile__img"><img src="/img/productos/pantalon-recto-bosque-negro-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
-            <span class="tile__nombre">Pantalones</span>
-          </a>
-          <a class="tile" href="/coleccion?categoria=faldas">
-            <span class="tile__img"><img src="/img/productos/falda-midi-cafe-corteza-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
+        <nav class="categorias" aria-label="Categorías" data-categorias>
+          <a class="tile tile--foto" href="/coleccion?categoria=faldas">
+            <span class="tile__img"><img src="/img/fotos/falda-floral-marino.webp" alt="" loading="lazy" width="800" height="1200"></span>
             <span class="tile__nombre">Faldas</span>
           </a>
-          <a class="tile" href="/coleccion?categoria=tejidos">
-            <span class="tile__img"><img src="/img/productos/cardigan-corteza-cafe-corteza-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
-            <span class="tile__nombre">Tejidos</span>
+          <a class="tile tile--foto" href="/coleccion?categoria=vestidos">
+            <span class="tile__img"><img src="/img/fotos/vestido-floral-azul.webp" alt="" loading="lazy" width="800" height="1200"></span>
+            <span class="tile__nombre">Vestidos</span>
+          </a>
+          <a class="tile tile--foto" href="/coleccion?categoria=blusas-y-camisas">
+            <span class="tile__img"><img src="/img/fotos/blusa-rosa-pantalon-negro.webp" alt="" loading="lazy" width="800" height="1200"></span>
+            <span class="tile__nombre">Blusas y camisas</span>
+          </a>
+          <a class="tile tile--foto" href="/coleccion?categoria=blazers-y-abrigos">
+            <span class="tile__img"><img src="/img/fotos/conjunto-blazer-pantalon-salvia.webp" alt="" loading="lazy" width="800" height="1200"></span>
+            <span class="tile__nombre">Blazers y abrigos</span>
           </a>
         </nav>
       </div>
@@ -105,16 +108,16 @@
           <a class="enlace-flecha" href="/coleccion">Ver colección <svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-flecha"></use></svg></a>
         </div>
         <div class="ocasiones__tiles">
-          <a class="tile" href="/coleccion?ocasion=oficina">
-            <span class="tile__img"><img src="/img/productos/blazer-esencial-negro-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
+          <a class="tile tile--foto" href="/coleccion?ocasion=oficina">
+            <span class="tile__img"><img src="/img/fotos/conjunto-blazer-pantalon-salvia.webp" alt="" loading="lazy" width="800" height="1200"></span>
             <span class="tile__nombre">Oficina</span>
           </a>
-          <a class="tile" href="/coleccion?ocasion=reunion">
-            <span class="tile__img"><img src="/img/productos/blusa-serena-marfil-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
+          <a class="tile tile--foto" href="/coleccion?ocasion=reunion">
+            <span class="tile__img"><img src="/img/fotos/blusa-floral-burdeos-falda-burdeos.webp" alt="" loading="lazy" width="800" height="1200"></span>
             <span class="tile__nombre">Reunión</span>
           </a>
-          <a class="tile" href="/coleccion?ocasion=evento">
-            <span class="tile__img"><img src="/img/productos/vestido-alma-verde-bosque-frente.svg" alt="" loading="lazy" width="800" height="1000"></span>
+          <a class="tile tile--foto" href="/coleccion?ocasion=evento">
+            <span class="tile__img"><img src="/img/fotos/vestido-floral-azul.webp" alt="" loading="lazy" width="800" height="1200"></span>
             <span class="tile__nombre">Evento</span>
           </a>
         </div>
@@ -135,8 +138,8 @@
     <!-- Del trabajo al evento -->
     <section class="banner-dual" aria-labelledby="dual-titulo">
       <div class="banner-dual__img" aria-hidden="true">
-        <img src="/img/productos/blazer-esencial-cafe-corteza-frente.svg" alt="" loading="lazy" width="800" height="1000">
-        <img src="/img/productos/vestido-alma-negro-frente.svg" alt="" loading="lazy" width="800" height="1000">
+        <img src="/img/fotos/blusa-rosa-pantalon-negro.webp" alt="" loading="lazy" width="800" height="1000">
+        <img src="/img/fotos/vestido-floral-azul.webp" alt="" loading="lazy" width="800" height="1000">
       </div>
       <div class="banner-dual__texto">
         <p class="eyebrow">Del trabajo</p>
