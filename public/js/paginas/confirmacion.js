@@ -36,6 +36,30 @@ function vistaFallida(motivo) {
     </div>`;
 }
 
+const PASOS = [['pagado', 'Pago aprobado'], ['en_preparacion', 'En preparación'], ['despachado', 'En camino'], ['entregado', 'Entregado']];
+
+function seguimiento(pedido) {
+  const actual = Math.max(0, PASOS.findIndex(([estado]) => estado === pedido.estado));
+  const retiro = pedido.tipo_despacho === 'retiro';
+  return `<ol class="seguimiento" aria-label="Estado del pedido">
+    ${PASOS.map(([estado, nombre], i) => `
+      <li class="${i <= actual ? 'hecho' : ''}${i === actual ? ' actual' : ''}"${i === actual ? ' aria-current="step"' : ''}>
+        <span></span>${retiro && estado === 'despachado' ? 'Listo para retiro' : nombre}
+      </li>`).join('')}
+  </ol>`;
+}
+
+// Lluvia breve de pétalos con los colores de la marca
+function celebrar() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const capa = document.createElement('div');
+  capa.className = 'petalos';
+  capa.setAttribute('aria-hidden', 'true');
+  capa.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 1.4}s;animation-duration:${2.6 + Math.random() * 2}s;--giro:${Math.random() > .5 ? 1 : -1};--c:var(${['--dorado', '--salvia', '--taupe', '--verde-bosque'][i % 4]})"></i>`).join('');
+  document.body.append(capa);
+  setTimeout(() => capa.remove(), 6500);
+}
+
 function vistaExitosa({ pedido, pago }) {
   carrito.vaciar(); // el pedido ya quedó registrado en MySQL
   document.title = '¡Gracias por tu compra! · Vaelia';
@@ -50,6 +74,7 @@ function vistaExitosa({ pedido, pago }) {
         <h1>¡Gracias por tu compra!</h1>
         <p class="confirmacion__texto">${esc(pedido.nombre)}, tu pago fue aprobado y ya estamos preparando tu pedido.</p>
         <p class="confirmacion__numero">N° de pedido: <strong>#${esc(pedido.codigo)}</strong></p>
+        ${seguimiento(pedido)}
         <div class="confirmacion__acciones">
           ${pedido.con_cuenta
             ? `<a class="btn btn-primario" href="/mi-cuenta#pedidos">Ver detalle del pedido ${icono('flecha', 'i i-flecha')}</a>`
@@ -89,6 +114,7 @@ function vistaExitosa({ pedido, pago }) {
         </section>
       </div>
     </div>`;
+  celebrar();
 }
 
 function vistaPendiente(pedido) {

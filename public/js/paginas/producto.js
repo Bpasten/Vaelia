@@ -28,9 +28,16 @@ function noEncontrado(mensaje) {
     </div>`;
 }
 
+// Las copias "-512" son la misma foto en menor tamaño: no se muestran dos veces
+function imagenesDe(c) {
+  const urls = new Set(c.imagenes.map((i) => i.url));
+  const unicas = c.imagenes.filter((i) => !(i.url.endsWith('-512.webp') && urls.has(i.url.replace('-512.webp', '.webp'))));
+  return unicas.length ? unicas : [{ url: producto.imagen, alt: producto.nombre }];
+}
+
 function pintar() {
   const c = colorActual();
-  const imagenes = c.imagenes.length ? c.imagenes : [{ url: producto.imagen, alt: producto.nombre }];
+  const imagenes = imagenesDe(c);
   estado.imagen = Math.min(estado.imagen, imagenes.length - 1);
   const v = variante();
   const maxCant = v ? Math.min(v.stock, 10) : 10;
@@ -46,7 +53,7 @@ function pintar() {
 
   contenedor.innerHTML = `
     <div class="ficha">
-      <div class="galeria">
+      <div class="galeria${imagenes.length < 2 ? ' galeria--unica' : ''}">
         <div class="galeria__miniaturas" role="group" aria-label="Imágenes del producto">
           ${imagenes.map((img, i) => `
             <button type="button" data-img="${i}" aria-label="Ver imagen ${i + 1}: ${esc(img.alt)}" aria-current="${i === estado.imagen}">
@@ -55,6 +62,7 @@ function pintar() {
         </div>
         <div class="galeria__principal">
           <img src="${esc(imagenes[estado.imagen].url)}" alt="${esc(imagenes[estado.imagen].alt)}" width="800" height="1000">
+          <button type="button" class="galeria__ampliar" data-ampliar>${icono('buscar')}<span>Ampliar</span></button>
         </div>
       </div>
 
@@ -127,7 +135,7 @@ function pintarMigas() {
 const ZOOM = 2.2;
 contenedor.addEventListener('pointermove', (e) => {
   const zona = e.target.closest?.('.galeria__principal');
-  if (!zona) return;
+  if (!zona || e.pointerType !== 'mouse') return;
   const img = zona.querySelector('img');
   const r = zona.getBoundingClientRect();
   const x = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
@@ -145,7 +153,56 @@ contenedor.addEventListener('pointerout', (e) => {
   zona.classList.remove('galeria__principal--zoom');
 });
 
+// Visor a pantalla completa: flechas, teclado y deslizar con el dedo
+const visor = document.createElement('dialog');
+visor.className = 'visor';
+visor.setAttribute('aria-label', 'Fotos del producto');
+visor.innerHTML = `
+  <button type="button" class="visor__cerrar" data-visor="cerrar" aria-label="Cerrar">${icono('cerrar')}</button>
+  <button type="button" class="visor__flecha visor__flecha--ant" data-visor="-1" aria-label="Foto anterior">${icono('flecha-izq')}</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button type="button" class="visor__flecha" data-visor="1" aria-label="Foto siguiente">${icono('flecha')}</button>`;
+document.body.append(visor);
+
+function pintarVisor() {
+  const imagenes = imagenesDe(colorActual());
+  const img = visor.querySelector('img');
+  img.src = imagenes[estado.imagen].url;
+  img.alt = imagenes[estado.imagen].alt;
+  img.classList.remove('visor__entra');
+  void img.offsetWidth; // reinicia la animación
+  img.classList.add('visor__entra');
+  visor.querySelector('figcaption').textContent = `${producto.nombre} · ${colorActual().nombre}`
+    + (imagenes.length > 1 ? ` · ${estado.imagen + 1}/${imagenes.length}` : '');
+  visor.querySelectorAll('.visor__flecha').forEach((f) => { f.hidden = imagenes.length < 2; });
+}
+
+function moverVisor(paso) {
+  const total = imagenesDe(colorActual()).length;
+  if (total < 2) return;
+  estado.imagen = (estado.imagen + paso + total) % total;
+  pintarVisor();
+}
+
+visor.addEventListener('click', (e) => {
+  const accion = e.target.closest('[data-visor]')?.dataset.visor;
+  if (accion === 'cerrar' || (!accion && e.target.tagName !== 'IMG')) visor.close();
+  else if (accion) moverVisor(Number(accion));
+});
+visor.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') moverVisor(-1);
+  if (e.key === 'ArrowRight') moverVisor(1);
+});
+let inicioX = null;
+visor.addEventListener('pointerdown', (e) => { inicioX = e.clientX; });
+visor.addEventListener('pointerup', (e) => {
+  if (inicioX !== null && Math.abs(e.clientX - inicioX) > 50) moverVisor(e.clientX < inicioX ? 1 : -1);
+  inicioX = null;
+});
+visor.addEventListener('close', () => pintar());
+
 contenedor.addEventListener('click', (e) => {
+  if (e.target.closest('.galeria__principal')) { pintarVisor(); visor.showModal(); return; }
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.dataset.img) { estado.imagen = Number(b.dataset.img); pintar(); return; }
