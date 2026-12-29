@@ -278,8 +278,10 @@ async function pintarSesion() {
   enlace.setAttribute('aria-haspopup', 'true');
   enlace.setAttribute('aria-expanded', 'false');
   if (movil) { movil.href = '/mi-cuenta'; movil.querySelector('span').textContent = `Mi cuenta · ${usuario.nombre}`; }
+  const esAdmin = usuario.rol === 'admin';
   panel.innerHTML = `
     <div class="menu-cuenta__hola"><strong>Hola, ${esc(usuario.nombre)}</strong><span>${esc(usuario.email)}</span></div>
+    ${esAdmin ? `<a class="menu-cuenta__admin" href="/admin">${icono('tienda')} Panel de administración</a>` : ''}
     <a href="/mi-cuenta#pedidos">${icono('paquete')} Mis pedidos</a>
     <a href="/mi-cuenta#datos">${icono('usuario')} Mis datos</a>
     <a href="/mi-cuenta#direccion">${icono('pin')} Mi dirección</a>

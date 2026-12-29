@@ -2,7 +2,7 @@
  * Panel de administración: resumen, productos (CRUD + stock por talla) y pedidos.
  * El control de acceso real está en el servidor (/api/admin/*); esto solo muestra la interfaz.
  */
-import { api, clp, fecha, esc, marcarErrores } from '../api.js';
+import { api, clp, fecha, esc, icono, marcarErrores } from '../api.js';
 import { toast, cerrarSesion } from '../ui.js';
 
 const vista = document.querySelector('[data-admin-vista]');
@@ -95,39 +95,137 @@ function enrutar() {
 
 // ---------- Resumen ----------
 
-function kpi(titulo, valor, detalle, enlace = null, alerta = false) {
-  const contenido = `<span class="admin-kpi__titulo">${esc(titulo)}</span>
-    <span class="admin-kpi__valor">${esc(valor)}</span>
+function kpi(ic, titulo, valor, detalle, enlace = null, alerta = false) {
+  const numero = typeof valor === 'number';
+  const contenido = `<span class="admin-kpi__icono">${icono(ic)}</span>
+    <span class="admin-kpi__titulo">${esc(titulo)}</span>
+    <span class="admin-kpi__valor"${numero ? ` data-contar="${valor}"` : ''}>${esc(valor)}</span>
     <span class="admin-kpi__detalle">${esc(detalle)}</span>`;
   const clase = `admin-kpi${alerta ? ' admin-kpi--alerta' : ''}`;
   return enlace ? `<a class="${clase}" href="${esc(enlace)}">${contenido}</a>` : `<div class="${clase}">${contenido}</div>`;
 }
 
+// Los números de las tarjetas suben desde cero al abrir el panel
+function contar() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  vista.querySelectorAll('[data-contar]').forEach((el) => {
+    const fin = Number(el.dataset.contar);
+    const dinero = el.hasAttribute('data-dinero');
+    const inicio = performance.now();
+    const paso = (t) => {
+      const k = Math.min(1, (t - inicio) / 700);
+      const n = Math.round(fin * (1 - (1 - k) ** 3));
+      el.textContent = dinero ? clp(n) : String(n);
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  });
+}
+
+const diaCorto = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+function graficoVentas(ventas) {
+  const total = ventas.reduce((n, d) => n + d.total, 0);
+  const maximo = Math.max(...ventas.map((d) => d.total));
+  const cabeza = `<div class="admin-caja__cabeza"><h2>Ventas de los últimos 14 días</h2><strong>${clp(total)}</strong></div>`;
+  if (!maximo) return `${cabeza}<p class="admin-vacio">${icono('bolsa')}Aún no hay ventas pagadas en este período. Aquí verás cada día apenas entre la primera.</p>`;
+  return `${cabeza}
+    <p class="admin-grafico__max">Máximo diario: ${clp(maximo)}</p>
+    <div class="admin-grafico">
+      ${ventas.map((d, i) => `<div class="admin-grafico__dia" tabindex="0" aria-label="${diaCorto(d.fecha)}: ${clp(d.total)}, ${d.pedidos} pedidos">
+        <span class="admin-grafico__dato" aria-hidden="true">${diaCorto(d.fecha)} · ${clp(d.total)}<small>${d.pedidos} ${d.pedidos === 1 ? 'pedido' : 'pedidos'}</small></span>
+        <span class="admin-grafico__barra" style="height:${d.total ? Math.max(3, (d.total / maximo) * 100) : 0}%;animation-delay:${i * 35}ms"></span>
+        <span class="admin-grafico__fecha" aria-hidden="true">${d.fecha.slice(8, 10)}</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+function barras(filas, vacio) {
+  if (!filas.length) return `<p class="admin-muted">${esc(vacio)}</p>`;
+  const maximo = Math.max(...filas.map((f) => f.valor));
+  return `<ul class="admin-barras">${filas.map((f) => `<li>
+    ${f.enlace ? `<a href="${esc(f.enlace)}">${esc(f.nombre)}</a>` : `<span>${esc(f.nombre)}</span>`}<strong>${f.valor}</strong>
+    <i style="width:${(f.valor / maximo) * 100}%"></i></li>`).join('')}</ul>`;
+}
+
+function filaStock(x) {
+  return `<li data-stock-fila>
+    ${x.imagen ? `<img class="admin-foto" src="${esc(x.imagen)}" alt="" width="46" height="58" loading="lazy">` : '<span class="admin-sin-foto">Sin foto</span>'}
+    <div><a href="#productos/${x.producto_id}">${esc(x.nombre)}</a>
+      <span class="admin-muted">${esc(x.color)} · Talla ${esc(x.talla)}</span>
+      <span class="admin-etiqueta${x.stock === 0 ? ' admin-etiqueta--agotado' : ''}">${x.stock === 0 ? 'Agotado' : `Quedan ${x.stock}`}</span></div>
+    <form data-reponer="${x.id}">
+      <label class="sr-only" for="stock-${x.id}">Nuevo stock de ${esc(x.nombre)} talla ${esc(x.talla)}</label>
+      <input class="control" id="stock-${x.id}" type="number" inputmode="numeric" min="0" max="9999" step="1" value="${x.stock}" required>
+      <button class="btn btn-borde" type="submit">Guardar</button>
+    </form>
+  </li>`;
+}
+
 async function resumen() {
-  const { kpis, ultimos_pedidos } = await api('/admin/resumen');
+  const { kpis, ultimos_pedidos, ventas, por_estado, stock_bajo, mas_vendidos } = await api('/admin/resumen');
+  const hoy = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Santiago' }).format(new Date());
   vista.innerHTML = `
-    <header class="admin__encabezado">
+    <div class="admin-portada">
       <div>
-        <p class="eyebrow">Resumen</p>
+        <p class="eyebrow">${esc(hoy)}</p>
         <h1>Hola, ${esc(usuarioActual.nombre)}</h1>
-        <p>Así va la tienda hoy.</p>
+        <p>${kpis.por_preparar ? `Tienes ${kpis.por_preparar} ${kpis.por_preparar === 1 ? 'pedido esperando' : 'pedidos esperando'} preparación.` : 'No hay pedidos esperando preparación.'}</p>
       </div>
       <div class="admin__acciones">
-        <a class="btn btn-primario" href="#productos/nuevo">+ Nuevo producto</a>
-        <a class="btn btn-borde" href="#pedidos">Ver pedidos</a>
+        <a class="btn admin-btn-claro" href="#productos/nuevo">+ Nuevo producto</a>
+        <a class="btn admin-btn-linea" href="#pedidos">Ver pedidos</a>
       </div>
-    </header>
-    <div class="admin-kpis">
-      ${kpi('Por preparar', kpis.por_preparar, 'Pedidos pagados que aún no despachas', '#pedidos?estado=pagado', kpis.por_preparar > 0)}
-      ${kpi('Compras 24 h', kpis.pedidos_24h, 'Pedidos nuevos en el último día', '#pedidos')}
-      ${kpi('Ingresos 30 días', clp(kpis.ingresos_30d), 'Suma de pedidos pagados')}
-      ${kpi('Productos activos', kpis.productos_activos, 'Visibles en la tienda', '#productos')}
-      ${kpi('Stock bajo', kpis.stock_bajo, 'Tallas con 3 unidades o menos', '#productos', kpis.stock_bajo > 0)}
     </div>
+    <div class="admin-kpis">
+      ${kpi('paquete', 'Por preparar', kpis.por_preparar, 'Pagados sin despachar', '#pedidos?estado=pagado', kpis.por_preparar > 0)}
+      ${kpi('bolsa', 'Compras 24 h', kpis.pedidos_24h, 'Pedidos nuevos en el último día', '#pedidos')}
+      ${kpi('tarjeta', 'Ingresos 30 días', clp(kpis.ingresos_30d), 'Suma de pedidos pagados')}
+      ${kpi('tienda', 'Productos activos', kpis.productos_activos, 'Visibles en la tienda', '#productos')}
+      ${kpi('alerta', 'Stock bajo', kpis.stock_bajo, 'Tallas con 3 unidades o menos', null, kpis.stock_bajo > 0)}
+    </div>
+    <section class="admin-caja">${graficoVentas(ventas)}</section>
+    <div class="admin-grid-2">
+      <section class="admin-caja">
+        <h2>Pedidos por estado</h2>
+        ${barras(por_estado.map((e) => ({ nombre: e.estado_nombre, valor: e.cantidad, enlace: `#pedidos?estado=${e.estado}` })), 'Todavía no hay pedidos.')}
+      </section>
+      <section class="admin-caja">
+        <h2>Más vendidos (30 días)</h2>
+        ${barras(mas_vendidos.map((p) => ({ nombre: p.nombre, valor: p.unidades })), 'Sin ventas en los últimos 30 días.')}
+      </section>
+    </div>
+    <section class="admin-caja">
+      <h2>Stock por reponer</h2>
+      ${stock_bajo.length ? `<p>Escribe las unidades que tienes ahora y guarda.</p><ul class="admin-stock">${stock_bajo.map(filaStock).join('')}</ul>` : '<p class="admin-muted">Todo en orden: ninguna talla tiene 3 unidades o menos.</p>'}
+    </section>
     <section class="admin-caja">
       <h2>Pedidos recientes</h2>
       ${tablaPedidos(ultimos_pedidos)}
     </section>`;
+
+  const ingresos = vista.querySelectorAll('.admin-kpi__valor')[2];
+  ingresos.dataset.contar = kpis.ingresos_30d;
+  ingresos.dataset.dinero = '';
+  contar();
+
+  vista.querySelectorAll('[data-reponer]').forEach((form) => form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const boton = form.querySelector('button');
+    boton.disabled = true;
+    try {
+      const { stock } = await api(`/admin/variantes/${form.dataset.reponer}`, { metodo: 'PATCH', cuerpo: { stock: form.querySelector('input').value } });
+      const etiqueta = form.closest('[data-stock-fila]').querySelector('.admin-etiqueta');
+      etiqueta.textContent = stock === 0 ? 'Agotado' : `Quedan ${stock}`;
+      etiqueta.classList.toggle('admin-etiqueta--agotado', stock === 0);
+      etiqueta.classList.toggle('admin-etiqueta--ok', stock > 3);
+      toast('Stock actualizado');
+    } catch (err) {
+      toast(err.campos?.stock || err.message, 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  }));
 }
 
 function tablaPedidos(lista) {
@@ -181,7 +279,7 @@ async function listaProductos() {
           <span><span style="display:block">${esc(p.nombre)}</span><span class="admin-muted">${esc(p.categoria)} · ${esc(OCASION_NOMBRE[p.ocasion] || p.ocasion)}${p.destacado ? ' · Destacado' : ''}</span></span>
         </div></td>
         <td>${clp(p.precio)}</td>
-        <td class="${p.stock <= 3 ? 'admin-bajo' : ''}">${p.stock} u.</td>
+        <td class="${p.stock <= 3 ? 'admin-bajo' : ''}">${p.stock} u.<span class="admin-nivel" aria-hidden="true"><i style="width:${Math.min(100, p.stock * 2)}%"></i></span></td>
         <td>${p.activo ? badge('pagado', 'Activo') : badge('cancelado', 'Inactivo')}</td>
         <td><a class="admin-link" href="#productos/${p.id}">Editar</a></td>
       </tr>`).join('')}</tbody></table></div>`;
@@ -370,8 +468,18 @@ async function formularioProducto(id) {
 
 // ---------- Pedidos ----------
 
+function lineaPedido(p) {
+  const pasos = ['pagado', 'en_preparacion', 'despachado', 'entregado'];
+  const actual = pasos.indexOf(p.estado);
+  if (actual < 0) return '';
+  return `<ol class="seguimiento seguimiento--admin" aria-label="Avance del pedido">
+    ${pasos.map((paso, i) => `<li class="${i <= actual ? 'hecho' : ''}${i === actual ? ' actual' : ''}"><span></span>${esc(ESTADO_NOMBRE[paso])}</li>`).join('')}
+  </ol>`;
+}
+
 async function listaPedidos() {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  let estado = Object.hasOwn(ESTADO_NOMBRE, params.get('estado') || '') ? params.get('estado') : '';
   vista.innerHTML = `
     <header class="admin__encabezado">
       <div>
@@ -383,18 +491,15 @@ async function listaPedidos() {
     <div class="admin-filtros">
       <label class="sr-only" for="buscar-pedido">Buscar pedido</label>
       <input class="control" id="buscar-pedido" type="search" placeholder="Buscar por código, apellido o correo…" data-buscar>
-      <label class="sr-only" for="filtro-pedido">Estado</label>
-      <select class="control" id="filtro-pedido" data-estado>
-        <option value="">Todos los estados</option>
-        ${Object.entries(ESTADO_NOMBRE).map(([k, n]) => `<option value="${k}"${params.get('estado') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}
-      </select>
+    </div>
+    <div class="admin-chips" role="group" aria-label="Filtrar por estado">
+      ${[['', 'Todos'], ...Object.entries(ESTADO_NOMBRE)].map(([k, n]) => `<button type="button" data-estado="${k}" aria-pressed="${k === estado}">${esc(n)}</button>`).join('')}
     </div>
     <div data-tabla><p class="resultado">Cargando pedidos…</p></div>`;
 
   const tabla = vista.querySelector('[data-tabla]');
   const cargarTabla = async () => {
     const q = vista.querySelector('[data-buscar]').value.trim();
-    const estado = vista.querySelector('[data-estado]').value;
     const { pedidos } = await api(`/admin/pedidos?q=${encodeURIComponent(q)}&estado=${encodeURIComponent(estado)}`);
     if (!pedidos.length) { tabla.innerHTML = '<p class="admin-muted">No hay pedidos con esos filtros.</p>'; return; }
     tabla.innerHTML = `<div class="admin-tabla"><table class="tabla">
@@ -413,7 +518,13 @@ async function listaPedidos() {
     clearTimeout(timer);
     timer = setTimeout(() => cargarTabla().catch((e) => toast(e.message, 'error')), 300);
   });
-  vista.querySelector('[data-estado]').addEventListener('change', () => cargarTabla().catch((e) => toast(e.message, 'error')));
+  vista.querySelector('.admin-chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-estado]');
+    if (!chip) return;
+    estado = chip.dataset.estado;
+    vista.querySelectorAll('.admin-chips button').forEach((b) => b.setAttribute('aria-pressed', String(b === chip)));
+    cargarTabla().catch((err) => toast(err.message, 'error'));
+  });
   await cargarTabla();
 }
 
@@ -433,6 +544,7 @@ async function detallePedido(codigo) {
       </div>
     </header>
 
+    ${lineaPedido(p)}
     ${p.siguiente ? `<div class="admin-accion">
       <div>
         <strong>Siguiente paso: ${esc(ESTADO_NOMBRE[p.siguiente])}</strong>
