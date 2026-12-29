@@ -59,7 +59,33 @@ async function resumen(_req, res) {
     `SELECT codigo, nombre, apellido, total, estado, created_at FROM pedidos
      ORDER BY created_at DESC, id DESC LIMIT 8`,
   );
+  // Ventas por día (hora de Chile) de los últimos 14 días, contando solo pedidos pagados
+  const pagados = "('pagado', 'en_preparacion', 'despachado', 'entregado')";
+  const recientes = await query(
+    `SELECT total, created_at FROM pedidos WHERE estado IN ${pagados} AND created_at >= UTC_TIMESTAMP() - INTERVAL 15 DAY`);
+  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' });
+  const ventas = Array.from({ length: 14 }, (_, i) => ({ fecha: dia.format(Date.now() - (13 - i) * 86400000), total: 0, pedidos: 0 }));
+  const porFecha = new Map(ventas.map((d) => [d.fecha, d]));
+  for (const p of recientes) {
+    const d = porFecha.get(dia.format(p.created_at));
+    if (d) { d.total += Number(p.total); d.pedidos += 1; }
+  }
+  const porEstado = await query('SELECT estado, COUNT(*) AS cantidad FROM pedidos GROUP BY estado');
+  const stockBajo = await query(
+    `SELECT v.id, v.talla, v.stock, co.nombre AS color, p.id AS producto_id, p.nombre,
+            (SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.orden, pi.id LIMIT 1) AS imagen
+     FROM variantes v JOIN productos p ON p.id = v.producto_id JOIN colores co ON co.id = v.color_id
+     WHERE p.activo = 1 AND v.stock <= 3 ORDER BY v.stock, p.nombre, v.id LIMIT 8`);
+  const masVendidos = await query(
+    `SELECT i.producto_nombre AS nombre, SUM(i.cantidad) AS unidades
+     FROM pedido_items i JOIN pedidos p ON p.id = i.pedido_id
+     WHERE p.estado IN ${pagados} AND p.created_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY
+     GROUP BY i.producto_nombre ORDER BY unidades DESC, nombre LIMIT 5`);
   res.json({
+    ventas,
+    por_estado: porEstado.map((e) => ({ estado: e.estado, estado_nombre: ESTADOS[e.estado], cantidad: Number(e.cantidad) })),
+    stock_bajo: stockBajo.map((x) => ({ ...x, stock: Number(x.stock) })),
+    mas_vendidos: masVendidos.map((x) => ({ nombre: x.nombre, unidades: Number(x.unidades) })),
     kpis: {
       productos_activos: Number(k.productos_activos),
       pedidos_24h: Number(k.pedidos_24h),

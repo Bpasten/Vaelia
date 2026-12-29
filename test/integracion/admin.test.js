@@ -74,6 +74,8 @@ describe('acceso al panel: solo administradoras', () => {
     for (const clave of ['productos_activos', 'pedidos_24h', 'por_preparar', 'ingresos_30d', 'stock_bajo']) {
       assert.equal(typeof r.datos.kpis[clave], 'number', clave);
     }
+    assert.equal(r.datos.ventas.length, 14);
+    for (const clave of ['por_estado', 'stock_bajo', 'mas_vendidos']) assert.ok(Array.isArray(r.datos[clave]), clave);
   });
 });
 

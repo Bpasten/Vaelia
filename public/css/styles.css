@@ -995,3 +995,5 @@ textarea.control { height: auto; min-height: 90px; padding: 14px 16px; resize: v
   .acceso__arco, .acceso__beneficios { display: none; }
   .marca__img::after { transform: translate(8px, 8px); }
 }
+
+.menu-cuenta__panel .menu-cuenta__admin { font-weight: 600; color: var(--dorado-texto); }

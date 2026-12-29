@@ -12,7 +12,9 @@ const tabs = { ingresar: document.getElementById('tab-ingresar'), crear: documen
 const paneles = { ingresar: document.getElementById('panel-ingresar'), crear: document.getElementById('panel-crear') };
 
 // Si ya hay sesión, no tiene sentido mostrar el formulario
-obtenerSesion().then((u) => { if (u) location.replace(volver); });
+// Sin destino pedido, la administradora entra directo a su panel
+const destino = (u) => (!params.get('volver') && u?.rol === 'admin' ? '/admin' : volver);
+obtenerSesion().then((u) => { if (u) location.replace(destino(u)); });
 
 // "Volver a la tienda" y "Compra como invitada" respetan de dónde venía
 if (params.get('volver')) document.querySelector('[data-volver-tienda]').href = rutaSegura(params.get('volver'), '/');
@@ -75,8 +77,8 @@ formLogin.addEventListener('submit', async (e) => {
   btn.setAttribute('aria-busy', 'true');
   btn.disabled = true;
   try {
-    await api('/auth/login', { metodo: 'POST', cuerpo: { email, password } });
-    location.replace(volver);
+    const { usuario } = await api('/auth/login', { metodo: 'POST', cuerpo: { email, password } });
+    location.replace(destino(usuario));
   } catch (err) {
     alerta(paneles.ingresar, err.message);
     if (err.status === 401) {
