@@ -45,9 +45,7 @@ if (config.corsOrigin) {
 app.use(express.json({ limit: '50kb' }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' })); // retorno de Webpay
 app.use(cookieParser());
-app.use(sesionOpcional);
-
-app.use('/api', limiteApi, rutas);
+app.use('/api', limiteApi, sesionOpcional, rutas);
 
 // Frontend (HTML, CSS, JS). /coleccion sirve coleccion.html, etc.
 app.use(express.static(PUBLICO, {

@@ -46,7 +46,7 @@ async function registro(req, res) {
     throw err;
   }
   const usuario = { id: r.insertId, nombre, apellido, email, telefono: null, rut: null, rol: 'cliente' };
-  firmarSesion(res, usuario);
+  firmarSesion(res, { ...usuario, password_hash: hash });
   res.status(201).json({ usuario: publico(usuario) });
 }
 
@@ -82,4 +82,5 @@ async function yo(req, res) {
 }
 
 module.exports = {
+  COSTO_BCRYPT,
   registro, login, logout, yo, publico };

@@ -1,8 +1,10 @@
 /** Área de cliente: datos personales (HU19), dirección e historial de pedidos (HU20, HU21). */
+const bcrypt = require('bcryptjs');
 const { query } = require('../config/db');
+const { firmarSesion } = require('../middlewares/auth');
 const HttpError = require('../utils/http-error');
 const v = require('../utils/validar');
-const { publico } = require('./auth.controller');
+const { publico, COSTO_BCRYPT } = require('./auth.controller');
 const { ESTADOS, TIPOS_PAGO } = require('../utils/estados');
 
 async function obtenerDireccion(usuarioId) {
@@ -86,4 +88,25 @@ async function detallePedido(req, res) {
   });
 }
 
-module.exports = { perfil, actualizarPerfil, actualizarDireccion, misPedidos, detallePedido, obtenerDireccion, guardarDireccionPrincipal };
+/** PUT /api/cuenta/password — exige la contraseña actual y cierra las demás sesiones. */
+async function cambiarPassword(req, res) {
+  const texto = (x) => (typeof x === 'string' ? x : '');
+  const actual = texto(req.body?.actual);
+  const nueva = texto(req.body?.nueva);
+  v.exigir({
+    actual: !actual ? 'Ingresa tu contraseña actual.' : null,
+    nueva: !v.esPasswordSegura(nueva) ? 'Usa al menos 8 caracteres, con letras y números.'
+      : nueva === actual ? 'La nueva contraseña debe ser distinta de la actual.' : null,
+    confirmar: texto(req.body?.confirmar) !== nueva ? 'Las contraseñas no coinciden.' : null,
+  });
+  const [u] = await query('SELECT id, rol, password_hash FROM usuarios WHERE id = ?', [req.usuario.id]);
+  if (!u?.password_hash || !(await bcrypt.compare(actual, u.password_hash))) {
+    throw new HttpError(422, 'Revisa los campos marcados.', { actual: 'La contraseña actual no es correcta.' });
+  }
+  const hash = await bcrypt.hash(nueva, COSTO_BCRYPT);
+  await query('UPDATE usuarios SET password_hash = ? WHERE id = ?', [hash, u.id]);
+  firmarSesion(res, { id: u.id, rol: u.rol, password_hash: hash });
+  res.json({ ok: true });
+}
+
+module.exports = { cambiarPassword, perfil, actualizarPerfil, actualizarDireccion, misPedidos, detallePedido, obtenerDireccion, guardarDireccionPrincipal };

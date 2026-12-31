@@ -27,6 +27,11 @@ function alertaError(mensaje) {
 }
 
 function mostrarError(err) {
+  if (err.status === 401) {
+    pantallaSinAcceso('Tu sesión terminó', 'Por seguridad, el panel pide iniciar sesión de nuevo cada 8 horas.',
+      '<a class="btn btn-primario" href="/cuenta?volver=%2Fadmin">Iniciar sesión</a>');
+    return;
+  }
   vista.innerHTML = `${alertaError(err.message || 'Ocurrió un problema. Intenta nuevamente.')}
     <p><a class="admin-link" href="#resumen">Volver al resumen</a></p>`;
 }
