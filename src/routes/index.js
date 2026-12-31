@@ -1,7 +1,7 @@
 /** Rutas de la API REST (todas responden JSON, salvo el retorno de Webpay que redirige). */
 const { Router } = require('express');
 const { requiereSesion, requiereAdminVigente } = require('../middlewares/auth');
-const { limiteLogin, limiteLoginCuenta, limiteRegistro, limiteCheckout, limiteNewsletter } = require('../middlewares/limites');
+const { limiteClave, limiteLogin, limiteLoginCuenta, limiteRegistro, limiteCheckout, limiteNewsletter } = require('../middlewares/limites');
 const { verificarConexion } = require('../config/db');
 
 const productos = require('../controllers/productos.controller');
@@ -36,6 +36,7 @@ r.get('/auth/yo', auth.yo);
 r.get('/cuenta', requiereSesion, cuenta.perfil);
 r.put('/cuenta', requiereSesion, cuenta.actualizarPerfil);
 r.put('/cuenta/direccion', requiereSesion, cuenta.actualizarDireccion);
+r.put('/cuenta/password', requiereSesion, limiteClave, cuenta.cambiarPassword);
 r.get('/cuenta/pedidos', requiereSesion, cuenta.misPedidos);
 r.get('/cuenta/pedidos/:codigo', requiereSesion, cuenta.detallePedido);
 

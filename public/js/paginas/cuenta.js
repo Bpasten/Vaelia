@@ -121,6 +121,28 @@ formDatos.addEventListener('submit', async (e) => {
   }
 });
 
+// ---------- Contraseña ----------
+const formClave = document.querySelector('[data-form-clave]');
+formClave.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  alerta(formClave, '');
+  marcarErrores(formClave, {});
+  const cuerpo = Object.fromEntries(['actual', 'nueva', 'confirmar'].map((k) => [k, formClave[k].value]));
+  const btn = formClave.querySelector('[type="submit"]');
+  btn.disabled = true;
+  try {
+    await api('/cuenta/password', { metodo: 'PUT', cuerpo });
+    formClave.reset();
+    alerta(formClave, 'Tu contraseña se cambió. Las demás sesiones se cerraron.', 'exito');
+    toast('Contraseña actualizada.');
+  } catch (err) {
+    alerta(formClave, err.message);
+    if (err.campos) marcarErrores(formClave, err.campos);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 // ---------- Dirección ----------
 const formDir = document.querySelector('[data-form-direccion]');
 formDir.addEventListener('submit', async (e) => {

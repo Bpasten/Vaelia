@@ -44,6 +44,17 @@ const limiteLoginCuenta = rateLimit({
   message: 'Demasiados intentos para esta cuenta. Espera unos minutos antes de volver a intentar.',
 });
 
+// Contraseña actual equivocada al cambiarla: 5 intentos cada 15 minutos por cuenta
+const limiteClave = rateLimit({
+  ...base,
+  windowMs: 15 * MIN,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `usuario:${req.usuario.id}`,
+  store: compartido('clave-cuenta', 15 * MIN),
+  message: 'Demasiados intentos. Espera unos minutos antes de volver a intentar.',
+});
+
 // Creación de cuentas: 5 por hora por IP
 const limiteRegistro = rateLimit({
   ...base,
@@ -79,4 +90,4 @@ const limiteApi = rateLimit({
   message: 'Demasiadas solicitudes. Intenta nuevamente en un momento.',
 });
 
-module.exports = { limiteLogin, limiteLoginCuenta, limiteRegistro, limiteCheckout, limiteNewsletter, limiteApi };
+module.exports = { limiteClave, limiteLogin, limiteLoginCuenta, limiteRegistro, limiteCheckout, limiteNewsletter, limiteApi };

@@ -997,3 +997,5 @@ textarea.control { height: auto; min-height: 90px; padding: 14px 16px; resize: v
 }
 
 .menu-cuenta__panel .menu-cuenta__admin { font-weight: 600; color: var(--dorado-texto); }
+/* Con cuatro secciones, en el celular las pestañas de la cuenta van en dos columnas */
+@media (max-width: 600px) { .cuenta__tabs { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } }
